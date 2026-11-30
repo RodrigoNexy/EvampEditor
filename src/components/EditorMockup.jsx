@@ -1,4 +1,7 @@
-import { Calendar, Zap } from "lucide-react";
+import { Calendar, Volume2, VolumeX, Zap } from "lucide-react";
+import { useMockupPlayer } from "../utils/useMockupPlayer";
+import vslVideo from "../assets/vsl-alex-eubank.mp4";
+import vslPoster from "../assets/vsl-alex-eubank-poster.jpg";
 
 const TRACKS = [
   {
@@ -21,7 +24,22 @@ const CLIPS = [
   { name: "sfx_whoo...", color: "bg-emerald-400" },
 ];
 
+const TIMECODE_FPS = 30;
+
+function formatTimecode(seconds) {
+  const whole = Math.floor(seconds);
+  const frames = Math.floor((seconds - whole) * TIMECODE_FPS);
+  return [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60, frames]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+
 export default function EditorMockup() {
+  const player = useMockupPlayer();
+  const progress = player.duration ? (player.time / player.duration) * 100 : 0;
+  const VolumeIcon = player.muted ? VolumeX : Volume2;
+  const muteLabel = player.muted ? "Unmute video" : "Mute video";
+
   return (
     <div className="mockup-scene mx-auto w-full max-w-lg">
     <div className="mockup-3d relative">
@@ -33,7 +51,7 @@ export default function EditorMockup() {
             Pr
           </span>
           <span className="font-mono text-xs text-neutral-400">
-            EvAmP_edit_final.prproj
+            VSL FOR ALEX EUBANK.prproj
           </span>
         </div>
 
@@ -57,17 +75,45 @@ export default function EditorMockup() {
           </div>
 
           {/* Preview */}
-          <div className="relative flex flex-1 items-center justify-center bg-black/60 px-4 py-10">
-            <span className="absolute right-3 top-3 rounded bg-black/60 px-2 py-0.5 font-mono text-[10px] text-neutral-400">
-              00:00:10:18
+          <div className="relative aspect-video min-w-0 flex-1 bg-black/60">
+            <video
+              ref={player.videoRef}
+              src={vslVideo}
+              poster={vslPoster}
+              autoPlay
+              muted={player.muted}
+              loop
+              playsInline
+              preload="auto"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={player.toggleMute}
+              aria-label={muteLabel}
+              title={muteLabel}
+              className="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+            />
+            <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/60 px-1.5 py-1 text-white">
+              {/* Decorative: clicks fall through to the mute button behind it */}
+              <VolumeIcon
+                aria-hidden="true"
+                className="pointer-events-none h-4 w-4"
+                strokeWidth={2.5}
+              />
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={player.muted ? 0 : player.volume}
+                onChange={(e) => player.changeVolume(Number(e.target.value))}
+                aria-label="Video volume"
+                className="pointer-events-auto h-4 w-12 cursor-pointer accent-brand sm:w-20"
+              />
+            </div>
+            <span className="pointer-events-none absolute right-2 top-2 rounded bg-black/60 px-1.5 py-1 font-mono text-[10px] text-neutral-200">
+              {formatTimecode(player.time)}
             </span>
-            <p className="text-center text-xl font-extrabold uppercase tracking-tight text-brand">
-              Your Next
-              <br />
-              <span className="underline decoration-2 underline-offset-4">
-                Video
-              </span>
-            </p>
           </div>
         </div>
 
@@ -100,16 +146,39 @@ export default function EditorMockup() {
             className="pointer-events-none absolute bottom-2 left-[44px] right-4 top-2"
             style={{ transform: "translateZ(40px)" }}
           >
-            <div className="timeline-playhead absolute inset-y-0 w-px bg-brand shadow-[0_0_8px_#5227ff]">
+            <div
+              className="absolute inset-y-0 w-px bg-brand shadow-[0_0_8px_#5227ff]"
+              style={{ left: `${progress}%` }}
+            >
               <span className="absolute -left-1 -top-1 h-2 w-2 rotate-45 bg-brand" />
             </div>
           </div>
+
+          {/* Invisible scrubber on the playhead's plane. It overhangs the tracks by
+              half its 24px thumb, so the thumb's center lines up with the playhead. */}
+          <input
+            type="range"
+            min="0"
+            max={player.duration || 1}
+            step="0.1"
+            value={player.time}
+            onChange={(e) => player.scrub(Number(e.target.value))}
+            onPointerUp={player.endScrub}
+            onPointerCancel={player.endScrub}
+            onKeyUp={player.endScrub}
+            onBlur={player.endScrub}
+            disabled={!player.duration}
+            aria-label="Video position"
+            aria-valuetext={formatTimecode(player.time)}
+            className="timeline-scrubber absolute left-[32px] top-0"
+            style={{ transform: "translateZ(40px)" }}
+          />
         </div>
       </div>
 
       {/* Floating badge: experience */}
       <div
-        className="absolute -top-5 right-2 flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 shadow-xl sm:-right-6"
+        className="pointer-events-none absolute -top-5 right-2 flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 shadow-xl sm:-right-6"
         style={{ transform: "translateZ(60px)" }}
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/40 text-brand">
@@ -123,7 +192,7 @@ export default function EditorMockup() {
 
       {/* Floating badge: turnaround */}
       <div
-        className="absolute -bottom-5 left-2 flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 shadow-xl sm:-left-6"
+        className="pointer-events-none absolute -bottom-5 left-2 flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-900 px-3 py-2 shadow-xl sm:-left-6"
         style={{ transform: "translateZ(70px)" }}
       >
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/40 text-brand">

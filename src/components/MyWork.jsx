@@ -17,6 +17,15 @@ const CATEGORY_DOT = {
 
 const PROJECTS = [
   {
+    id: "Mdgq44cAzFI",
+    hideViews: true,
+    title: "VSL for Alex Eubank's Website",
+    channel: "Alex Eubank",
+    category: ["Long Form", "Motion Graphics"],
+    featured: true,
+    featuredNote: "VSL edited for Alex Eubank's website — 1.34M subscribers on YouTube"
+  },
+  {
     id: "zklMMpslxNg",
     title: "They COULDN'T Stop LAUGHING...",
     channel: "slater",
@@ -52,9 +61,7 @@ const PROJECTS = [
     id: "28zfHgZ0WNw",
     title: "I Tested 1 Soccer Game From EVERY YEAR on Roblox",
     channel: "chizmo",
-    category: "Long Form",
-    featured: true,
-    featuredNote: "Edited for chizmo — 3.8K subscribers on YouTube"
+    category: "Long Form"
   },
   {
     id: "go-8lf_GbMs",
@@ -183,6 +190,7 @@ const PROJECTS = [
   }
 ].map((project) => ({
   ...project,
+  categories: [project.category].flat(),
   // Re-uploads on my own channel would show my view counts, not the creator's
   views: project.hideViews ? null : (VIEWS[project.id] ?? null),
   url: `https://www.youtube.com/watch?v=${project.id}`,
@@ -207,7 +215,7 @@ function useIsMobile() {
 export default function MyWork() {
   const [filter, setFilter] = useState("All");
   const isMobile = useIsMobile();
-  const projects = filter === "All" ? PROJECTS : PROJECTS.filter((p) => p.category === filter);
+  const projects = filter === "All" ? PROJECTS : PROJECTS.filter((p) => p.categories.includes(filter));
 
   return (
     <section id="my-work" className="scroll-mt-28 mx-auto max-w-7xl px-6 py-24">
@@ -275,9 +283,16 @@ export default function MyWork() {
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/5 to-transparent" />
 
-              <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
-                <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT[project.category]}`} />
-                {project.category}
+              <div className="absolute left-3 right-12 top-3 flex flex-wrap gap-1.5">
+                {project.categories.map((category) => (
+                  <div
+                    key={category}
+                    className="flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur"
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT[category]}`} />
+                    {category}
+                  </div>
+                ))}
               </div>
 
               {project.featured && (

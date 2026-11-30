@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react';
 
 const EASE_OUT = [0.23, 1, 0.32, 1];
 const SPRING_UI = { type: 'spring', duration: 0.3, bounce: 0 };
@@ -84,9 +84,15 @@ const RubberSegment = ({
   const edgeR = useMotionValue(0);
   const innerW = useMotionValue(0);
   const thumbRadius = Math.max(0, radius - inset);
-  const clipPath = useTransform(
-    () => `inset(0 ${Math.max(0, innerW.get() - edgeR.get())}px 0 ${Math.max(0, edgeL.get())}px round ${thumbRadius}px)`
-  );
+  const getClipPath = () =>
+    `inset(0 ${Math.max(0, innerW.get() - edgeR.get())}px 0 ${Math.max(0, edgeL.get())}px round ${thumbRadius}px)`;
+  // Not useTransform: it defers updates to the next frame and cancels them when its
+  // effects re-run (always in StrictMode), leaving every item looking selected
+  const clipPath = useMotionValue(getClipPath());
+  const syncClipPath = () => clipPath.set(getClipPath());
+  useMotionValueEvent(edgeL, 'change', syncClipPath);
+  useMotionValueEvent(edgeR, 'change', syncClipPath);
+  useMotionValueEvent(innerW, 'change', syncClipPath);
 
   const t = seconds => seconds / speed;
 
@@ -112,6 +118,7 @@ const RubberSegment = ({
     });
     innerW.set(rect.width - inset * 2);
     jumpTo(committed.current);
+    syncClipPath();
   };
 
   const listKey = list.map(item => item.value).join('|');
@@ -122,7 +129,7 @@ const RubberSegment = ({
     if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(measure);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listKey, size, inset, equalSlots]);
+  }, [listKey, size, inset, equalSlots, thumbRadius]);
 
   useEffect(() => {
     if (!drag.current && committed.current !== index) {

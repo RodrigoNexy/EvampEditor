@@ -91,23 +91,61 @@ body {
   }
 }
 
-.timeline-playhead {
-  animation: playhead-scrub 5s ease-in-out infinite alternate;
+.timeline-scrubber {
+  appearance: none;
+  /* 32px left offset + 4px right; `right` alone doesn't stretch an input */
+  width: calc(100% - 36px);
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
 }
 
-@keyframes playhead-scrub {
-  from {
-    left: 12%;
+.timeline-scrubber:disabled {
+  cursor: default;
+}
+
+/* Must stay separate rules: an unknown pseudo-element invalidates a whole list */
+.timeline-scrubber::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.timeline-scrubber::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 100%;
+  background: transparent;
+}
+
+.timeline-scrubber::-moz-range-track {
+  background: transparent;
+}
+
+.timeline-scrubber::-moz-range-thumb {
+  width: 24px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+/* Hold the mockup still while someone is using its controls */
+@media (hover: hover) {
+  .mockup-3d:hover,
+  .mockup-3d:hover .timeline-track {
+    animation-play-state: paused;
   }
-  to {
-    left: 88%;
-  }
+}
+
+.mockup-3d:has(:focus-visible),
+.mockup-3d:has(:focus-visible) .timeline-track {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mockup-3d,
-  .timeline-track,
-  .timeline-playhead {
+  .timeline-track {
     animation: none;
   }
   .timeline-track {
